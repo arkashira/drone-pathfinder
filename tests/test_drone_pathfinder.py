@@ -1,36 +1,23 @@
-from drone_pathfinder import DronePathfinder, Waypoint
+from src.drone_pathfinder import DronePathfinder, Pose
 
-def test_get_next_waypoint():
-    waypoints = [Waypoint(0, 0), Waypoint(1, 1), Waypoint(2, 2)]
-    drone_pathfinder = DronePathfinder(waypoints)
-    next_waypoint = drone_pathfinder.get_next_waypoint()
-    assert next_waypoint.x == 0 and next_waypoint.y == 0
+def test_fuse_sensors():
+    camera_input = {"x": 1.0, "y": 2.0, "z": 3.0}
+    imu_input = {"x": 4.0, "y": 5.0, "z": 6.0}
+    drone_pathfinder = DronePathfinder(camera_input, imu_input)
+    drone_pathfinder.fuse_sensors()
+    
+    expected_pose = Pose(5.0, 7.0, 9.0)
+    expected_drift = 12.0  # 3 * abs(1-4) + 3
+    
+    assert drone_pathfinder.get_pose() == expected_pose
+    assert drone_pathfinder.get_drift() == expected_drift
 
-def test_update_waypoint():
-    waypoints = [Waypoint(0, 0), Waypoint(1, 1), Waypoint(2, 2)]
-    drone_pathfinder = DronePathfinder(waypoints)
-    new_waypoint = Waypoint(3, 3)
-    drone_pathfinder.update_waypoint(new_waypoint)
-    assert drone_pathfinder.waypoints[0].x == 3 and drone_pathfinder.waypoints[0].y == 3
-
-def test_check_waypoint_adherence():
-    waypoints = [Waypoint(0, 0), Waypoint(1, 1), Waypoint(2, 2)]
-    drone_pathfinder = DronePathfinder(waypoints)
-    current_position = Waypoint(0.5, 0.5)
-    error = drone_pathfinder.check_waypoint_adherence(current_position)
-    assert error < 2
-
-def test_send_deviation_alert():
-    waypoints = [Waypoint(0, 0), Waypoint(1, 1), Waypoint(2, 2)]
-    drone_pathfinder = DronePathfinder(waypoints)
-    current_position = Waypoint(6, 6)
-    error = drone_pathfinder.check_waypoint_adherence(current_position)
-    drone_pathfinder.send_deviation_alert(error)
-    # No assertion, just checking that the alert is sent
-
-def test_reestablish_waypoint_sequence():
-    waypoints = [Waypoint(0, 0), Waypoint(1, 1), Waypoint(2, 2)]
-    drone_pathfinder = DronePathfinder(waypoints)
-    drone_pathfinder.current_waypoint_index = 2
-    drone_pathfinder.reestablish_waypoint_sequence()
-    assert drone_pathfinder.current_waypoint_index == 0
+def test_failover_to_imu():
+    camera_input = {"x": 1.0, "y": 2.0, "z": 3.0}
+    imu_input = {"x": 4.0, "y": 5.0, "z": 6.0}
+    drone_pathfinder = DronePathfinder(camera_input, imu_input)
+    drone_pathfinder.failover_to_imu()
+    
+    expected_pose = Pose(4.0, 5.0, 6.0)
+    
+    assert drone_pathfinder.get_pose() == expected_pose
